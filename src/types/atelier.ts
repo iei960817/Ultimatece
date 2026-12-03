@@ -66,7 +66,7 @@ export interface PackageItemOverride {
 }
 
 export interface PackageDefinition {
-  id: 'A' | 'C' | 'D';
+  id: string;
   name: LocalizedText;
   badge?: LocalizedText;
   priceRm: number;
@@ -85,6 +85,7 @@ export interface AddonItem {
   priceLabel: LocalizedText;
   priceRm: number | null;
   unitType?: 'fixed' | 'per_sqft' | 'inquiry';
+  images?: MediaRef[];
 }
 
 export interface SpecialServiceTier {
@@ -100,6 +101,7 @@ export interface SpecialServiceItem {
   name: LocalizedText;
   summary: LocalizedText;
   tiers: SpecialServiceTier[];
+  images?: MediaRef[];
 }
 
 export interface CarpetConfig {

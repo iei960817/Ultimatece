@@ -62,7 +62,8 @@ describe('App Shell, Entrance Portal, Routing & Admin Inline Editing', () => {
     expect(portal.textContent).not.toContain('101.6869');
     expect(portal.textContent).not.toContain('Kuala Lumpur');
 
-    fireEvent.click(screen.getByTestId('entrance-enter-btn'));
+    // Clicking anywhere on the entrance backdrop dismisses the portal
+    fireEvent.click(portal);
     expect(sessionStorage.getItem('ultimate_entrance_seen')).toBe('1');
     await waitFor(() => {
       expect(screen.queryByTestId('entrance-portal')).not.toBeInTheDocument();

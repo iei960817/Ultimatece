@@ -178,6 +178,7 @@ export function AtelierProvider({
   const [lang, setLangState] = useState<Lang>(readInitialLang);
   const [config, setConfig] = useState<SiteConfig>(DEFAULT_SITE_CONFIG);
   const configRef = useRef<SiteConfig>(DEFAULT_SITE_CONFIG);
+  const configDirtyRef = useRef(false);
   const [portfolioWorks, setPortfolioWorks] = useState<PortfolioWork[]>(PRESET_PORTFOLIO_WORKS);
   const [comparePairs, setComparePairs] = useState<ComparePair[]>(PRESET_COMPARE_PAIRS);
   const [visitorLogs, setVisitorLogs] = useState<VisitorLog[]>([]);
@@ -194,8 +195,10 @@ export function AtelierProvider({
       adapter.getComparePairs(),
       adapter.getVisitorLogs(),
     ]);
-    configRef.current = loadedConfig;
-    setConfig(loadedConfig);
+    if (!configDirtyRef.current) {
+      configRef.current = loadedConfig;
+      setConfig(loadedConfig);
+    }
     setPortfolioWorks(loadedWorks);
     setComparePairs(loadedPairs);
     setVisitorLogs(loadedLogs);
@@ -248,6 +251,7 @@ export function AtelierProvider({
 
   const saveConfig = useCallback(
     async (next: SiteConfig | ((prev: SiteConfig) => SiteConfig)) => {
+      configDirtyRef.current = true;
       const resolved = typeof next === 'function' ? next(configRef.current) : next;
       configRef.current = resolved;
       setConfig(resolved);
@@ -500,6 +504,7 @@ export function AtelierProvider({
 
   const importBackupJson = useCallback(
     async (json: string) => {
+      configDirtyRef.current = false;
       await adapter.importBackupJson(json);
       await hydrateFromAdapter();
     },
@@ -507,6 +512,7 @@ export function AtelierProvider({
   );
 
   const resetAllToDefaults = useCallback(async () => {
+    configDirtyRef.current = false;
     await adapter.resetAllToDefaults();
     await hydrateFromAdapter();
   }, [adapter, hydrateFromAdapter]);

@@ -39,8 +39,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       en: 'Johor Bahru Wedding Spatial Studio · 3D Design to Reality',
     },
     'entrance.cta': {
-      'zh-CN': '点击打开 · Enter',
-      en: 'Click to Open · Enter',
+      'zh-CN': '轻触任意处进入空间',
+      en: 'Click Anywhere to Enter',
     },
     'home.eyebrow': {
       'zh-CN': 'JOHOR BAHRU · EST. ULTIMATE CREATION EVENT',
@@ -147,8 +147,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       en: 'FX, Print & Carpet',
     },
     'packages.selectHint': {
-      'zh-CN': '点选左侧区域查看实景细节与通俗说明，未包含项亦可预览加购',
-      en: 'Select a zone on the left to inspect real photos and plain explanations; unincluded items can also be previewed',
+      'zh-CN': '点选左侧包含区域，右侧即时查看实景与通俗说明',
+      en: 'Select an included zone on the left to inspect real photos and plain explanations',
     },
     'packages.upgradeBadge': {
       'zh-CN': '升级新增',

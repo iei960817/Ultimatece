@@ -69,12 +69,12 @@ export function Navbar({
                 ? 'Ultimate Wedding Atelier — 返回首页并重播入场页'
                 : 'Ultimate Wedding Atelier — Home & Replay Entrance Portal'
             }
-            className="min-h-[44px] px-2.5 flex flex-col items-start justify-center text-left rounded-full hover:bg-ceramic/60 transition-colors shrink-0"
+            className="min-h-[42px] px-1.5 sm:px-2.5 flex flex-col items-start justify-center text-left rounded-full hover:bg-ceramic/60 transition-colors shrink-0"
           >
-            <span className="font-display text-sm sm:text-base font-semibold tracking-[0.18em] text-charcoal leading-none">
+            <span className="font-display text-xs sm:text-base font-semibold tracking-[0.16em] sm:tracking-[0.18em] text-charcoal leading-none">
               ULTIMATE
             </span>
-            <span className="tabular-num text-[10px] tracking-[0.2em] text-mist mt-1 leading-none">
+            <span className="tabular-num text-[9px] sm:text-[10px] tracking-[0.16em] sm:tracking-[0.2em] text-mist mt-1 leading-none">
               ATELIER · JB
             </span>
           </button>
@@ -105,14 +105,14 @@ export function Navbar({
             })}
           </div>
 
-          {/* Right: Language Toggle, Inquiry Cart, Admin Trigger, Mobile Menu */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Right: Language Toggle, Inquiry Cart, Desktop Admin Trigger, Mobile Menu */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               type="button"
               data-testid="lang-toggle"
               onClick={() => setLang(lang === 'zh-CN' ? 'en' : 'zh-CN')}
               aria-label={lang === 'zh-CN' ? '切换为英文 English' : 'Switch to Simplified Chinese'}
-              className="min-h-[44px] min-w-[44px] px-3 rounded-full btn-glass text-xs font-medium inline-flex items-center justify-center gap-1"
+              className="min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-full btn-glass text-[11px] sm:text-xs font-medium inline-flex items-center justify-center gap-1"
             >
               <span className={lang === 'zh-CN' ? 'text-charcoal font-semibold' : 'text-mist'}>
                 中
@@ -130,9 +130,9 @@ export function Navbar({
                 setMobileOpen(false);
                 onOpenInquiry();
               }}
-              className="min-h-[44px] px-3 sm:px-3.5 rounded-full btn-glass text-xs sm:text-sm font-medium inline-flex items-center gap-2"
+              className="min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3.5 rounded-full btn-glass text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 sm:gap-2"
             >
-              <ShoppingBag className="w-4 h-4 text-slateAccent" />
+              <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slateAccent" />
               <InlineEditable
                 textKey="nav.inquiryCta"
                 as="span"
@@ -163,7 +163,7 @@ export function Navbar({
                     ? '管理员登录'
                     : 'Admin Sign In'
               }
-              className={`min-w-[44px] min-h-[44px] rounded-full inline-flex items-center justify-center transition-colors ${
+              className={`hidden md:inline-flex min-w-[44px] min-h-[44px] rounded-full items-center justify-center transition-colors ${
                 isAdmin
                   ? 'bg-glacial text-slateAccent border border-white'
                   : 'btn-slate'
@@ -186,7 +186,7 @@ export function Navbar({
                     : 'Open navigation menu'
               }
               onClick={() => setMobileOpen((prev) => !prev)}
-              className="md:hidden min-w-[44px] min-h-[44px] rounded-full btn-glass inline-flex items-center justify-center"
+              className="md:hidden min-w-[40px] min-h-[40px] rounded-full btn-glass inline-flex items-center justify-center"
             >
               {mobileOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
@@ -228,6 +228,33 @@ export function Navbar({
                   </a>
                 );
               })}
+
+              <div className="pt-2 mt-1.5 border-t border-mist/20">
+                <button
+                  type="button"
+                  data-testid="navbar-mobile-admin-btn"
+                  onClick={handleAdminClick}
+                  className={`min-h-[44px] w-full px-4 rounded-xl flex items-center justify-between text-sm font-medium transition-colors ${
+                    isAdmin
+                      ? 'bg-glacial text-slateAccent'
+                      : 'bg-slateAccent text-ceramic'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {isAdmin ? <ShieldCheck className="w-4 h-4" /> : <User className="w-4 h-4" />}
+                    <span>
+                      {isAdmin
+                        ? lang === 'zh-CN'
+                          ? '管理员编辑模式已开启'
+                          : 'Admin Edit Mode Active'
+                        : lang === 'zh-CN'
+                          ? '管理员后台登录'
+                          : 'Admin Studio Sign In'}
+                    </span>
+                  </span>
+                  <span className="text-[11px] opacity-75">Admin</span>
+                </button>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>

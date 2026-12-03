@@ -38,23 +38,23 @@ export function PortfolioPage() {
   return (
     <section
       data-testid="portfolio-page"
-      className="max-w-atelier mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-16 space-y-6"
+      className="max-w-atelier mx-auto px-3.5 sm:px-6 lg:px-8 pt-3 sm:pt-6 pb-16 space-y-4 sm:space-y-6"
     >
       {/* Header + 2 Independent Sub-tabs */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div className="space-y-2 max-w-2xl">
-          <span className="glass-pill px-3.5 py-1 text-[11px] font-mono uppercase tracking-[0.16em] text-slateAccent inline-block">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3 sm:gap-4">
+        <div className="space-y-1.5 sm:space-y-2 max-w-2xl">
+          <span className="glass-pill px-3 py-0.5 sm:px-3.5 sm:py-1 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.16em] text-slateAccent inline-block">
             PORTFOLIO ARCHIVE
           </span>
           <InlineEditable
             textKey="portfolio.heading"
             as="h1"
-            className="font-display text-3xl sm:text-4xl font-semibold text-charcoal"
+            className="font-display text-2xl sm:text-4xl font-semibold text-charcoal"
           />
           <InlineEditable
             textKey={subTab === 'compare' ? 'portfolio.compareHint' : 'portfolio.gallerySub'}
             as="p"
-            className="text-sm text-graphite leading-relaxed"
+            className="text-xs sm:text-sm text-graphite leading-relaxed"
           />
         </div>
 

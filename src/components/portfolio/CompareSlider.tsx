@@ -1,9 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Layers, Maximize2, Plus, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Columns2,
+  Layers,
+  Maximize2,
+  Plus,
+  RotateCw,
+  Rows2,
+  X,
+} from 'lucide-react';
 import { useResolvedMedia } from '../../hooks/useResolvedMedia';
 import type { ComparePair, Lang } from '../../types/atelier';
 
-type ViewMode = 'compare' | '3d' | 'actual';
+type ViewMode = 'compare' | 'stack' | '3d' | 'actual';
 
 interface CompareStageCanvasProps {
   pair: ComparePair;
@@ -12,6 +22,7 @@ interface CompareStageCanvasProps {
   position: number;
   onChangePosition: (pos: number) => void;
   isFullscreen?: boolean;
+  rotated?: boolean;
   onToggleFullscreen?: () => void;
 }
 
@@ -22,6 +33,7 @@ function CompareStageCanvas({
   position,
   onChangePosition,
   isFullscreen = false,
+  rotated = false,
   onToggleFullscreen,
 }: CompareStageCanvasProps) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -29,35 +41,79 @@ function CompareStageCanvas({
   const conceptUrl = useResolvedMedia(pair.conceptRef);
   const actualUrl = useResolvedMedia(pair.actualRef);
 
-  const updateFromClientX = useCallback(
-    (clientX: number) => {
+  const updateFromPointer = useCallback(
+    (clientX: number, clientY: number) => {
       const rect = stageRef.current?.getBoundingClientRect();
-      if (!rect || rect.width <= 0) return;
-      const pct = ((clientX - rect.left) / rect.width) * 100;
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
+      // When stage container is rotated +90deg clockwise, visual left->right maps to screen top->bottom (clientY)
+      const pct = rotated
+        ? ((clientY - rect.top) / rect.height) * 100
+        : ((clientX - rect.left) / rect.width) * 100;
       const clamped = Math.max(0, Math.min(100, Math.round(pct)));
       onChangePosition(clamped);
     },
-    [onChangePosition]
+    [onChangePosition, rotated]
   );
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (mode !== 'compare') return;
+    if ((event.target as HTMLElement | null)?.closest('button')) return;
     draggingRef.current = true;
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    updateFromClientX(event.clientX);
+    updateFromPointer(event.clientX, event.clientY);
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!draggingRef.current || mode !== 'compare') return;
-    updateFromClientX(event.clientX);
+    updateFromPointer(event.clientX, event.clientY);
   };
 
   const handlePointerUp = () => {
     draggingRef.current = false;
   };
 
+  // Top-Bottom Stack Mode (uncropped side-by-side vertically for phones)
+  if (mode === 'stack') {
+    return (
+      <div
+        data-testid={isFullscreen ? 'compare-stack-fullscreen' : 'compare-stack-stage'}
+        className={`grid gap-2.5 sm:gap-4 ${
+          isFullscreen ? 'grid-cols-1 md:grid-cols-2' : 'grid-cols-1 sm:grid-cols-2'
+        }`}
+      >
+        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-glass-sm sm:rounded-glass bg-glacial/60">
+          {conceptUrl ? (
+            <img
+              src={conceptUrl}
+              alt={`${pair.title[lang]} - 3D`}
+              className="w-full h-full object-contain bg-alabaster/70"
+            />
+          ) : null}
+          <span className="absolute top-2.5 left-2.5 glass-pill px-2.5 py-1 text-[10px] sm:text-[11px] font-medium text-charcoal">
+            {lang === 'zh-CN' ? '3D 概念图' : '3D Concept'}
+          </span>
+        </div>
+
+        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-glass-sm sm:rounded-glass bg-glacial/60">
+          {actualUrl ? (
+            <img
+              src={actualUrl}
+              alt={`${pair.title[lang]} - Realized`}
+              className="w-full h-full object-contain bg-alabaster/70"
+            />
+          ) : null}
+          <span className="absolute top-2.5 left-2.5 glass-pill px-2.5 py-1 text-[10px] sm:text-[11px] font-medium text-charcoal">
+            {lang === 'zh-CN' ? '实景现场' : 'Realized Venue'}
+          </span>
+        </div>
+      </div>
+    );
+  }
+
   const effectiveClipPercent =
     mode === '3d' ? 100 : mode === 'actual' ? 0 : position;
+
+  const imgFitClass = isFullscreen ? 'object-contain bg-alabaster/90' : 'object-cover';
 
   return (
     <div
@@ -67,16 +123,22 @@ function CompareStageCanvas({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      className={`relative w-full overflow-hidden rounded-glass bg-glacial/60 select-none ${
-        mode === 'compare' ? 'cursor-ew-resize' : 'cursor-default'
-      } ${isFullscreen ? 'h-[70vh] sm:h-[78vh]' : 'aspect-[16/10] sm:aspect-[16/9]'}`}
+      className={`relative w-full overflow-hidden rounded-glass-sm sm:rounded-glass bg-glacial/60 select-none ${
+        mode === 'compare' ? 'cursor-ew-resize touch-none' : 'cursor-default'
+      } ${
+        rotated
+          ? 'w-full h-full'
+          : isFullscreen
+            ? 'aspect-[16/10] max-h-[64vh] mx-auto'
+            : 'aspect-[16/10] sm:aspect-[16/9]'
+      }`}
     >
       {/* Underlying Realized Photo */}
       {actualUrl ? (
         <img
           src={actualUrl}
           alt={`${pair.title[lang]} - ${lang === 'zh-CN' ? '实景现场' : 'Realized'}`}
-          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+          className={`absolute inset-0 w-full h-full pointer-events-none ${imgFitClass}`}
           draggable={false}
         />
       ) : (
@@ -92,45 +154,46 @@ function CompareStageCanvas({
           <img
             src={conceptUrl}
             alt={`${pair.title[lang]} - ${lang === 'zh-CN' ? '3D 概念图' : '3D Concept'}`}
-            className="w-full h-full object-cover"
+            className={`w-full h-full ${imgFitClass}`}
             draggable={false}
           />
         </div>
       ) : null}
 
-      {/* Top Corner Badges */}
-      <div className="absolute top-4 left-4 right-4 flex items-center justify-between gap-2 pointer-events-none">
-        <div className="flex flex-wrap items-center gap-2">
+      {/* Top Corner Badges (Compact on mobile so wide stages stay clear) */}
+      <div className="absolute top-2.5 left-2.5 right-2.5 sm:top-4 sm:left-4 sm:right-4 z-20 flex items-center justify-between gap-1.5 pointer-events-none">
+        <div className="flex flex-wrap items-center gap-1.5">
           {mode !== 'actual' && (
-            <span className="glass-pill px-3.5 py-1.5 text-[11px] font-medium text-charcoal">
+            <span className="glass-pill px-2 py-0.5 sm:px-3.5 sm:py-1.5 text-[10px] sm:text-[11px] font-medium text-charcoal">
               {lang === 'zh-CN' ? '3D 概念图' : '3D Concept'}
             </span>
           )}
           {pair.dimensionsLabel && (
-            <span className="glass-pill px-3 py-1.5 text-[11px] font-mono text-graphite tabular-num">
+            <span className="hidden sm:inline-flex glass-pill px-3 py-1.5 text-[11px] font-mono text-graphite tabular-num">
               {pair.dimensionsLabel}
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-2 pointer-events-auto">
+        <div className="flex items-center gap-1.5 pointer-events-auto">
           {mode !== '3d' && (
-            <span className="glass-pill px-3.5 py-1.5 text-[11px] font-medium text-charcoal">
-              {lang === 'zh-CN' ? '实景现场' : 'Realized Venue'}
+            <span className="glass-pill px-2 py-0.5 sm:px-3.5 sm:py-1.5 text-[10px] sm:text-[11px] font-medium text-charcoal">
+              {lang === 'zh-CN' ? '实景现场' : 'Realized'}
             </span>
           )}
           {!isFullscreen && onToggleFullscreen && (
             <button
               type="button"
               data-testid="compare-fullscreen-btn"
+              onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => {
                 event.stopPropagation();
                 onToggleFullscreen();
               }}
               aria-label={lang === 'zh-CN' ? '全屏对比查看' : 'Fullscreen comparison'}
-              className="min-h-[44px] min-w-[44px] rounded-full glass-pill inline-flex items-center justify-center text-charcoal hover:bg-ceramic transition-colors"
+              className="h-9 w-9 sm:min-h-[44px] sm:min-w-[44px] rounded-full glass-pill inline-flex items-center justify-center text-charcoal hover:bg-ceramic transition-colors cursor-pointer"
             >
-              <Maximize2 className="w-4 h-4" />
+              <Maximize2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </button>
           )}
         </div>
@@ -143,9 +206,9 @@ function CompareStageCanvas({
           style={{ left: `${position}%`, transform: 'translateX(-50%)' }}
         >
           <div className="h-full w-px bg-white/95 shadow-[0_0_12px_rgba(20,21,24,0.2)] mx-auto" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-11 w-11 rounded-full bg-ceramic/90 backdrop-blur-xl border border-white shadow-pearl flex items-center justify-center text-charcoal">
-            <ChevronLeft className="w-3.5 h-3.5 -mr-0.5" />
-            <ChevronRight className="w-3.5 h-3.5 -ml-0.5" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-9 w-9 sm:h-11 sm:w-11 rounded-full bg-ceramic/90 backdrop-blur-xl border border-white shadow-pearl flex items-center justify-center text-charcoal">
+            <ChevronLeft className="w-3 h-3 sm:w-3.5 sm:h-3.5 -mr-0.5" />
+            <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 -ml-0.5" />
           </div>
         </div>
       )}
@@ -208,6 +271,7 @@ export function CompareSlider({ pairs, lang, onAddRefToInquiry }: CompareSliderP
   const [mode, setMode] = useState<ViewMode>('compare');
   const [position, setPosition] = useState<number>(50);
   const [fullscreenOpen, setFullscreenOpen] = useState(false);
+  const [landscapeRotated, setLandscapeRotated] = useState(false);
 
   const activePair = pairs.find((p) => p.id === selectedId) ?? pairs[0];
 
@@ -218,7 +282,10 @@ export function CompareSlider({ pairs, lang, onAddRefToInquiry }: CompareSliderP
   }, [pairs, selectedId]);
 
   useEffect(() => {
-    if (!fullscreenOpen) return;
+    if (!fullscreenOpen) {
+      setLandscapeRotated(false);
+      return;
+    }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setFullscreenOpen(false);
@@ -245,14 +312,14 @@ export function CompareSlider({ pairs, lang, onAddRefToInquiry }: CompareSliderP
   }
 
   return (
-    <div className="space-y-6" data-testid="compare-slider-panel">
+    <div className="space-y-5 sm:space-y-6" data-testid="compare-slider-panel">
       {/* Main Frosted Showcase */}
-      <div className="glass-pearl-lg p-4 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1">
+      <div className="glass-pearl-lg p-3.5 sm:p-6 space-y-4 sm:space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="space-y-0.5 sm:space-y-1">
             <h2
               data-testid="compare-active-title"
-              className="font-display text-xl sm:text-2xl font-semibold text-charcoal"
+              className="font-display text-lg sm:text-2xl font-semibold text-charcoal"
             >
               {activePair.title[lang]}
             </h2>
@@ -262,13 +329,14 @@ export function CompareSlider({ pairs, lang, onAddRefToInquiry }: CompareSliderP
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Mode Switcher */}
-            <div className="glass-pill p-1 inline-flex items-center gap-1">
+            {/* Mode Switcher including Top/Bottom Stack for vertical mobile clarity */}
+            <div className="glass-pill p-1 inline-flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
               {(
                 [
-                  { id: '3d', labelZh: '仅看 3D', labelEn: '3D Only' },
-                  { id: 'compare', labelZh: '滑杆对比', labelEn: 'Split Slider' },
-                  { id: 'actual', labelZh: '仅看实景', labelEn: 'Realized' },
+                  { id: 'compare', labelZh: '滑杆对比', labelEn: 'Slider', icon: <Columns2 className="w-3 h-3" /> },
+                  { id: 'stack', labelZh: '上下对照', labelEn: 'Stack', icon: <Rows2 className="w-3 h-3" /> },
+                  { id: '3d', labelZh: '仅看 3D', labelEn: '3D', icon: null },
+                  { id: 'actual', labelZh: '仅看实景', labelEn: 'Real', icon: null },
                 ] as const
               ).map((item) => {
                 const isActive = mode === item.id;
@@ -278,13 +346,14 @@ export function CompareSlider({ pairs, lang, onAddRefToInquiry }: CompareSliderP
                     type="button"
                     data-testid={`compare-mode-${item.id}`}
                     onClick={() => setMode(item.id)}
-                    className={`min-h-[38px] px-3.5 rounded-full text-xs font-medium transition-colors ${
+                    className={`min-h-[34px] sm:min-h-[38px] px-3 sm:px-3.5 rounded-full text-[11px] sm:text-xs font-medium inline-flex items-center gap-1 shrink-0 transition-colors ${
                       isActive
                         ? 'bg-slateAccent text-ceramic'
                         : 'text-graphite hover:text-charcoal'
                     }`}
                   >
-                    {lang === 'zh-CN' ? item.labelZh : item.labelEn}
+                    {item.icon}
+                    <span>{lang === 'zh-CN' ? item.labelZh : item.labelEn}</span>
                   </button>
                 );
               })}
@@ -294,7 +363,7 @@ export function CompareSlider({ pairs, lang, onAddRefToInquiry }: CompareSliderP
               <button
                 type="button"
                 onClick={() => onAddRefToInquiry(activePair)}
-                className="btn-glass min-h-[44px] px-4 text-xs font-medium inline-flex items-center gap-1.5"
+                className="btn-glass min-h-[38px] sm:min-h-[44px] px-3.5 sm:px-4 text-xs font-medium inline-flex items-center gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>{lang === 'zh-CN' ? '加入参考清单' : 'Save Ref'}</span>
@@ -314,9 +383,9 @@ export function CompareSlider({ pairs, lang, onAddRefToInquiry }: CompareSliderP
 
         {/* Accessible Range Scrubber */}
         {mode === 'compare' && (
-          <div className="flex items-center gap-4 px-1">
-            <span className="text-xs font-medium text-graphite shrink-0">
-              {lang === 'zh-CN' ? '3D 概念' : '3D Concept'}
+          <div className="flex items-center gap-3 sm:gap-4 px-1">
+            <span className="text-[11px] sm:text-xs font-medium text-graphite shrink-0">
+              {lang === 'zh-CN' ? '3D 概念' : '3D'}
             </span>
             <input
               type="range"
@@ -328,10 +397,10 @@ export function CompareSlider({ pairs, lang, onAddRefToInquiry }: CompareSliderP
               onChange={(event) => setPosition(Number(event.target.value))}
               className="w-full accent-slateAccent cursor-pointer"
             />
-            <span className="text-xs font-medium text-graphite shrink-0">
-              {lang === 'zh-CN' ? '实景现场' : 'Realized'}
+            <span className="text-[11px] sm:text-xs font-medium text-graphite shrink-0">
+              {lang === 'zh-CN' ? '实景' : 'Real'}
             </span>
-            <span className="tabular-num text-xs font-mono text-mist w-10 text-right shrink-0">
+            <span className="tabular-num text-[11px] sm:text-xs font-mono text-mist w-9 text-right shrink-0">
               {position}%
             </span>
           </div>
@@ -364,48 +433,119 @@ export function CompareSlider({ pairs, lang, onAddRefToInquiry }: CompareSliderP
         </div>
       )}
 
-      {/* Fullscreen Lightbox */}
+      {/* Fullscreen Lightbox (Uncropped Fit + Mobile 90° Landscape Cinema Toggle) */}
       {fullscreenOpen && (
         <div
-          className="fixed inset-0 z-[70] bg-charcoal/35 backdrop-blur-xl flex items-center justify-center p-4 sm:p-8"
+          className="fixed inset-0 z-[70] bg-charcoal/40 backdrop-blur-xl flex items-center justify-center p-2.5 sm:p-8"
           role="dialog"
           aria-modal="true"
           data-testid="compare-fullscreen-modal"
           onClick={() => setFullscreenOpen(false)}
         >
           <div
-            className="glass-pearl-lg bg-ceramic/95 w-full max-w-6xl p-4 sm:p-6 space-y-4"
+            className="glass-pearl-lg bg-ceramic/95 w-full max-w-6xl max-h-[94vh] p-4 sm:p-6 pb-8 sm:pb-6 space-y-4 flex flex-col overflow-hidden"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <h3 className="font-display text-lg sm:text-xl font-semibold text-charcoal">
+            <div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="min-w-0">
+                <h3 className="font-display text-base sm:text-xl font-semibold text-charcoal truncate">
                   {activePair.title[lang]}
                 </h3>
-                <p className="text-xs text-graphite">{activePair.subtitle[lang]}</p>
+                <p className="text-[11px] sm:text-xs text-graphite truncate">
+                  {activePair.subtitle[lang]}
+                </p>
               </div>
-              <button
-                type="button"
-                data-testid="compare-fullscreen-close"
-                onClick={() => setFullscreenOpen(false)}
-                aria-label={lang === 'zh-CN' ? '关闭全屏对比' : 'Close fullscreen comparison'}
-                className="min-h-[44px] min-w-[44px] rounded-full btn-glass inline-flex items-center justify-center"
-              >
-                <X className="w-4 h-4" />
-              </button>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                {/* Switch between Slider & Stack inside fullscreen */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLandscapeRotated(false);
+                    setMode((prev) => (prev === 'stack' ? 'compare' : 'stack'));
+                  }}
+                  className="min-h-[40px] px-3 rounded-full btn-glass text-xs font-medium inline-flex items-center gap-1.5"
+                >
+                  {mode === 'stack' ? <Columns2 className="w-3.5 h-3.5" /> : <Rows2 className="w-3.5 h-3.5" />}
+                  <span className="hidden sm:inline">
+                    {mode === 'stack'
+                      ? lang === 'zh-CN'
+                        ? '滑杆对比'
+                        : 'Slider'
+                      : lang === 'zh-CN'
+                        ? '上下对照'
+                        : 'Stack'}
+                  </span>
+                </button>
+
+                {/* 90-degree Landscape Cinema Toggle for Phones */}
+                <button
+                  type="button"
+                  data-testid="compare-rotate-btn"
+                  onClick={() => {
+                    setMode('compare');
+                    setLandscapeRotated((prev) => !prev);
+                  }}
+                  className={`min-h-[40px] px-3 rounded-full text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                    landscapeRotated ? 'btn-slate' : 'btn-glass'
+                  }`}
+                >
+                  <RotateCw className="w-3.5 h-3.5" />
+                  <span>
+                    {landscapeRotated
+                      ? lang === 'zh-CN'
+                        ? '还原竖屏'
+                        : 'Portrait'
+                      : lang === 'zh-CN'
+                        ? '横屏大图'
+                        : '90° Wide'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  data-testid="compare-fullscreen-close"
+                  onClick={() => setFullscreenOpen(false)}
+                  aria-label={lang === 'zh-CN' ? '关闭全屏对比' : 'Close fullscreen comparison'}
+                  className="min-h-[40px] min-w-[40px] rounded-full btn-glass inline-flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            <CompareStageCanvas
-              pair={activePair}
-              lang={lang}
-              mode={mode}
-              position={position}
-              onChangePosition={setPosition}
-              isFullscreen
-            />
+            {landscapeRotated ? (
+              <div
+                data-testid="compare-rotated-wrapper"
+                className="flex-1 min-h-[58vh] flex items-center justify-center overflow-hidden"
+              >
+                <div className="w-[min(68vh,680px)] h-[min(82vw,420px)] rotate-90 origin-center shrink-0">
+                  <CompareStageCanvas
+                    pair={activePair}
+                    lang={lang}
+                    mode="compare"
+                    position={position}
+                    onChangePosition={setPosition}
+                    isFullscreen
+                    rotated
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="flex-1 overflow-y-auto no-scrollbar">
+                <CompareStageCanvas
+                  pair={activePair}
+                  lang={lang}
+                  mode={mode}
+                  position={position}
+                  onChangePosition={setPosition}
+                  isFullscreen
+                />
+              </div>
+            )}
 
             {mode === 'compare' && (
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3 shrink-0 pt-1">
                 <span className="text-xs text-graphite">3D</span>
                 <input
                   type="range"
@@ -418,6 +558,9 @@ export function CompareSlider({ pairs, lang, onAddRefToInquiry }: CompareSliderP
                 />
                 <span className="text-xs text-graphite">
                   {lang === 'zh-CN' ? '实景' : 'Real'}
+                </span>
+                <span className="tabular-num text-xs font-mono text-mist w-9 text-right">
+                  {position}%
                 </span>
               </div>
             )}

@@ -35,16 +35,20 @@ describe('AdminStudioDrawer & Multi-Advisor WhatsApp InquiryDispatch', () => {
   function renderAsAdmin() {
     const adapter = new IndexedDbAdapter();
     openedAdapters.push(adapter);
-    return render(
-      <AtelierProvider adapter={adapter}>
-        <App />
-      </AtelierProvider>
-    );
+    return {
+      adapter,
+      ...render(
+        <AtelierProvider adapter={adapter}>
+          <App />
+        </AtelierProvider>
+      ),
+    };
   }
 
   it('toggles Gmail gate off, updates carpet lengths, adds second WhatsApp advisor, and verifies multi-advisor picker', async () => {
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
-    renderAsAdmin();
+    const { adapter } = renderAsAdmin();
+    await adapter.init();
 
     // Initially PricingGate is active
     expect(await screen.findByTestId('pricing-gate-card')).toBeInTheDocument();
@@ -69,6 +73,7 @@ describe('AdminStudioDrawer & Multi-Advisor WhatsApp InquiryDispatch', () => {
     const lenInput = screen.getByTestId('admin-carpet-lengths-input');
     fireEvent.change(lenInput, { target: { value: '40, 60, 80, 100, 120, 150' } });
     fireEvent.click(screen.getByTestId('admin-save-carpet-btn'));
+    expect(await screen.findByTestId('admin-status-notice')).toBeInTheDocument();
 
     // Close Admin Drawer
     fireEvent.click(screen.getByTestId('admin-drawer-close'));

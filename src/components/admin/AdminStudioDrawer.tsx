@@ -998,11 +998,43 @@ export function AdminStudioDrawer({ isOpen, onClose }: AdminStudioDrawerProps) {
           {/* 4. PRICING & CARPET TAB */}
           {activeTab === 'pricing' && (
             <div className="space-y-6">
-              {/* Packages A / C / D */}
+              {/* Packages */}
               <div className="space-y-3">
-                <h3 className="font-display text-base font-semibold text-charcoal">
-                  {lang === 'zh-CN' ? '婚礼配套 A / C / D 设置' : 'Wedding Packages (A / C / D)'}
-                </h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-base font-semibold text-charcoal">
+                    {lang === 'zh-CN' ? '婚礼配套管理' : 'Wedding Packages'}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void saveConfig((prev) => ({
+                        ...prev,
+                        packages: [
+                          ...prev.packages,
+                          {
+                            id: `pkg-${Date.now()}`,
+                            name: {
+                              'zh-CN': `新定制配套 ${prev.packages.length + 1}`,
+                              en: `Custom Package ${prev.packages.length + 1}`,
+                            },
+                            priceRm: 8800,
+                            subtitle: {
+                              'zh-CN': '自定义婚礼布置方案',
+                              en: 'Custom wedding styling package',
+                            },
+                            includedItems: ['backdrop', 'reception'],
+                            upgradeNewItems: [],
+                            itemOverrides: {},
+                          },
+                        ],
+                      }))
+                    }
+                    className="btn-slate min-h-[36px] px-3.5 text-xs font-medium inline-flex items-center gap-1"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{lang === 'zh-CN' ? '新增配套' : 'Add Package'}</span>
+                  </button>
+                </div>
                 {config.packages.map((pkg) => (
                   <div key={pkg.id} className="glass-pearl p-4 space-y-3 text-xs">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1036,7 +1068,7 @@ export function AdminStudioDrawer({ isOpen, onClose }: AdminStudioDrawerProps) {
                         }
                         className="min-h-[38px] rounded-xl border border-mist/30 bg-ceramic px-3"
                       />
-                      <div className="relative flex items-center">
+                      <div className="relative flex items-center gap-1.5">
                         <span className="absolute left-3 text-mist font-mono">RM</span>
                         <input
                           type="number"
@@ -1052,6 +1084,21 @@ export function AdminStudioDrawer({ isOpen, onClose }: AdminStudioDrawerProps) {
                           }}
                           className="w-full min-h-[38px] rounded-xl border border-mist/30 bg-ceramic pl-10 pr-3 font-mono"
                         />
+                        {config.packages.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void saveConfig((prev) => ({
+                                ...prev,
+                                packages: prev.packages.filter((p) => p.id !== pkg.id),
+                              }))
+                            }
+                            aria-label={`Delete ${pkg.name[lang]}`}
+                            className="min-h-[38px] min-w-[38px] rounded-full btn-glass inline-flex items-center justify-center shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
                     </div>
 

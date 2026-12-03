@@ -87,11 +87,14 @@ describe('PackagesPage: Blurred Gmail Gate, Feathered Preview, Add-ons & Smart C
     fireEvent.click(screen.getByTestId('package-photo-next'));
     expect(screen.getByTestId('package-photo-counter')).toHaveTextContent('2 / 3');
 
-    // Switch to Package A -> clicking unincluded roundStage displays upsell banner
+    // Switch to Package A -> unincluded items (walkway, roundStage) are hidden from visitors
     fireEvent.click(screen.getByTestId('package-tier-A'));
     expect(screen.getByTestId('active-package-price')).toHaveTextContent('RM 6,800');
-    fireEvent.click(screen.getByTestId('pkg-item-roundStage'));
-    expect(screen.getByTestId('package-upsell-banner')).toBeInTheDocument();
+    expect(screen.queryByTestId('pkg-item-walkway')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('pkg-item-roundStage')).not.toBeInTheDocument();
+    expect(screen.getByTestId('pkg-item-backdrop')).toBeInTheDocument();
+    expect(screen.getByTestId('pkg-item-memoryLane')).toBeInTheDocument();
+    expect(screen.getByTestId('pkg-item-reception')).toBeInTheDocument();
 
     // Switch to Add-ons tab -> verify V7 items exist & add one
     fireEvent.click(screen.getByTestId('packages-tab-addons'));
